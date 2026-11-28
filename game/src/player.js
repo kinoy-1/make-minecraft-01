@@ -1,6 +1,6 @@
-// The player: a box that walks, jumps and falls, collides with blocks one axis at a time, and can
-// step up a single block without stopping. Gravity's sign is passed in, so the same code walks on a
-// ceiling as happily as it walks on a lawn.
+// The player: a box that walks, jumps and falls, collides with blocks one axis at a time, and steps
+// up a single block without stopping. Gravity's sign is passed in, so the same code walks a ceiling
+// as happily as a lawn.
 
 import { PLAYER } from './config.js';
 import { isSolid } from './blocks.js';
@@ -12,8 +12,8 @@ export function createPlayer(spawn) {
   return {
     pos: [spawn.x, spawn.y, spawn.z],
     vel: [0, 0, 0],
-    yaw: 0.5,
-    pitch: -0.14,
+    yaw: spawn.yaw ?? 0.5,
+    pitch: -0.1,
     onGround: false,
     lastSafe: [spawn.x, spawn.y, spawn.z],
     safeTimer: 0,
@@ -25,7 +25,7 @@ export function createPlayer(spawn) {
   };
 }
 
-/** Mouse look. The pitch and yaw both follow the camera's roll so the mouse never feels upside down. */
+/** Mouse look, with both axes following the camera roll so the mouse never feels upside down. */
 export function applyLook(player, dx, dy, gSign, sensitivity = 0.0023) {
   player.yaw -= dx * sensitivity * gSign;
   player.pitch -= dy * sensitivity * gSign;
@@ -45,6 +45,7 @@ export function forwardOf(player) {
   return [Math.sin(player.yaw) * cp, Math.sin(player.pitch), Math.cos(player.yaw) * cp];
 }
 
+/** The vertical span of the body when the feet are at `posY`. */
 function bodySpan(posY, gSign) {
   return gSign > 0
     ? [posY + EPS, posY + PLAYER.height - EPS]
@@ -71,7 +72,7 @@ export function collidesAt(world, pos, gSign) {
   return false;
 }
 
-/** Move one axis, then push back out of anything solid. Returns true on a hit. */
+/** Move on one axis, then push back out of anything solid. True on a hit. */
 function moveAxis(world, player, axis, delta, gSign) {
   if (delta === 0) return false;
   player.pos[axis] += delta;
@@ -102,9 +103,8 @@ function moveAxis(world, player, axis, delta, gSign) {
 }
 
 /**
- * Advance the player by `dt`. `intent` is { forward, strafe, jump, sprint } in -1..1; `gSign` is +1
- * when gravity pulls down and -1 when a Skyflip has turned it up. Returns a small report the caller
- * turns into sound and particles.
+ * Advance the player by `dt`. `intent` is { forward, strafe, jump, sprint }; `gSign` is +1 when
+ * gravity pulls down and -1 after a Skyflip. Returns a small report for sound and particles.
  */
 export function updatePlayer(world, player, intent, dt, gSign) {
   const report = { landed: false, jumped: false, stepped: false, footstep: false, speed: 0 };
@@ -150,13 +150,10 @@ export function updatePlayer(world, player, intent, dt, gSign) {
 
   // ---------------------------------------------------------------- integrate one axis at a time
   const wasGround = player.onGround;
-  const dy = player.vel[1] * dt;
-  moveAxis(world, player, 1, dy, gSign);
+  moveAxis(world, player, 1, player.vel[1] * dt, gSign);
 
   const dx = player.vel[0] * dt;
   const dz = player.vel[2] * dt;
-  const beforeX = player.pos[0];
-  const beforeZ = player.pos[2];
   const hitX = moveAxis(world, player, 0, dx, gSign);
   const hitZ = moveAxis(world, player, 2, dz, gSign);
 
@@ -209,7 +206,7 @@ export function updatePlayer(world, player, intent, dt, gSign) {
   return report;
 }
 
-/** Put the player back on solid ground, e.g. after a fall into the void. */
+/** Put the player back on solid ground after a fall. */
 export function respawnPlayer(player, spot) {
   player.pos = [spot[0], spot[1] + 0.4, spot[2]];
   player.vel = [0, 0, 0];
@@ -219,7 +216,7 @@ export function respawnPlayer(player, spot) {
 }
 
 /**
- * Walk the aim ray through the voxel grid. Returns { block, normal, id, distance } for the first
+ * March the aim ray through the voxel grid. Returns { block, normal, id, distance } at the first
  * solid block within reach, or null. Air and clouds are passed through.
  */
 export function raycast(world, eye, dir) {

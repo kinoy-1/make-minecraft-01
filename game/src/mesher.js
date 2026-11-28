@@ -1,24 +1,24 @@
-// Turns a chunk of block ids into triangles. Only faces that touch open air are emitted, each shaded
-// by its direction and darkened by neighbour occlusion (the soft corners where a wall meets a floor).
-// Every vertex carries its tile layer and a glow flag so the shader can make bloom and crystal pulse.
+// Turns chunk block ids into triangles. Only faces touching open air are emitted; each is shaded by
+// its direction and darkened by neighbour occlusion so corners read as corners. Every vertex carries
+// its tile layer and a glow flag so bloom and crystal can pulse in the shader.
 
 import { AIR, BLOCKS, isOpaque } from './blocks.js';
 
 export const STRIDE = 8; // x, y, z, u, v, tile, shade, glow
 
-// Each face: normal, corner it starts at, the two edge vectors that span it, and which of the block's
-// three tiles it wears. Winding is counter-clockwise seen from outside.
+// Each face: normal, the corner it starts at, the two edge vectors spanning it, and which of the
+// block's three tiles it wears. Winding is counter-clockwise seen from outside.
 const FACES = [
-  { n: [1, 0, 0], base: [1, 0, 1], t1: [0, 0, -1], t2: [0, 1, 0], tile: 1, shade: 0.8 },
-  { n: [-1, 0, 0], base: [0, 0, 0], t1: [0, 0, 1], t2: [0, 1, 0], tile: 1, shade: 0.8 },
+  { n: [1, 0, 0], base: [1, 0, 1], t1: [0, 0, -1], t2: [0, 1, 0], tile: 1, shade: 0.92 },
+  { n: [-1, 0, 0], base: [0, 0, 0], t1: [0, 0, 1], t2: [0, 1, 0], tile: 1, shade: 0.66 },
   { n: [0, 1, 0], base: [0, 1, 1], t1: [1, 0, 0], t2: [0, 0, -1], tile: 0, shade: 1.0 },
-  { n: [0, -1, 0], base: [0, 0, 0], t1: [1, 0, 0], t2: [0, 0, 1], tile: 2, shade: 0.64 },
-  { n: [0, 0, 1], base: [0, 0, 1], t1: [1, 0, 0], t2: [0, 1, 0], tile: 1, shade: 0.7 },
-  { n: [0, 0, -1], base: [1, 0, 0], t1: [-1, 0, 0], t2: [0, 1, 0], tile: 1, shade: 0.7 },
+  { n: [0, -1, 0], base: [0, 0, 0], t1: [1, 0, 0], t2: [0, 0, 1], tile: 2, shade: 0.42 },
+  { n: [0, 0, 1], base: [0, 0, 1], t1: [1, 0, 0], t2: [0, 1, 0], tile: 1, shade: 0.82 },
+  { n: [0, 0, -1], base: [1, 0, 0], t1: [-1, 0, 0], t2: [0, 1, 0], tile: 1, shade: 0.58 },
 ];
 
 const UV = [[0, 1], [1, 1], [1, 0], [0, 0]];
-const AO_LEVELS = [0.55, 0.72, 0.87, 1.0];
+const AO_LEVELS = [0.42, 0.64, 0.84, 1.0];
 
 function createBucket() {
   return { verts: [], indices: [], count: 0 };
@@ -73,7 +73,7 @@ function finish(bucket) {
   };
 }
 
-/** Mesh one chunk against the live world; returns null when the chunk has nothing to draw. */
+/** Mesh one chunk against the live world; null when the chunk draws nothing. */
 export function meshChunk(world, chunk) {
   chunk.dirty = false;
   if (chunk.solid === 0) return null;
@@ -105,7 +105,7 @@ export function meshChunk(world, chunk) {
   return finish(bucket);
 }
 
-/** The six faces of one block, used for the crack overlay on the block being mined. */
+/** The six faces of a single block, used for the crack overlay on the block being mined. */
 export function buildBlockFaces(x, y, z, tile, scale = 1.006) {
   const verts = [];
   const indices = [];
@@ -116,10 +116,10 @@ export function buildBlockFaces(x, y, z, tile, scale = 1.006) {
       const i = corner === 0 || corner === 3 ? 0 : 1;
       const j = corner < 2 ? 0 : 1;
       const px = (x + face.base[0] + face.t1[0] * i + face.t2[0] * j - c[0]) * scale + c[0];
-      const pyramidY = (y + face.base[1] + face.t1[1] * i + face.t2[1] * j - c[1]) * scale + c[1];
+      const py = (y + face.base[1] + face.t1[1] * i + face.t2[1] * j - c[1]) * scale + c[1];
       const pz = (z + face.base[2] + face.t1[2] * i + face.t2[2] * j - c[2]) * scale + c[2];
       const uv = UV[corner];
-      verts.push(px, pyramidY, pz, uv[0], uv[1], tile, 1, 0);
+      verts.push(px, py, pz, uv[0], uv[1], tile, 1, 0);
     }
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     base += 4;

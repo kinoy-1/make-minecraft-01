@@ -1,6 +1,6 @@
-// Skyflip. Gravity is a single sign: +1 pulls you down onto the upper isles, -1 pulls you up onto the
-// mirrored lawns. The camera rolls all the way over in half a second, which is the feeling of the
-// move; the physics code just reads the sign.
+// Skyflip. Gravity is one sign: +1 pulls down onto the upper isles, -1 pulls up onto the mirrored
+// lawns. The camera rolls a half turn over half a second, which is the whole feeling of the move;
+// the physics code only ever reads the sign.
 
 import { RULES } from './config.js';
 import { smoothstep } from './math.js';
@@ -13,7 +13,7 @@ export function createGravity() {
     cooldown: 0,
     blend: 0,   // 0 upright, 1 fully rolled over
     target: 0,
-    hang: 0,    // seconds of weightlessness a flip grants
+    hang: 0,    // seconds of weightlessness granted by a flip
     flips: 0,
   };
 }
@@ -37,7 +37,7 @@ export function updateGravity(gravity, dt) {
   gravity.blend = Math.max(0, Math.min(1, gravity.blend));
 }
 
-/** 0 upright .. 1 fully inverted, eased — the angle the camera rolls through, in turns. */
+/** 0 upright .. 1 inverted, eased: the angle the camera rolls through, in turns. */
 export function flipAmount(gravity) {
   return smoothstep(0, 1, gravity.blend);
 }

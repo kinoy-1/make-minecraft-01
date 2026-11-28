@@ -1,5 +1,5 @@
-// A small linear-algebra kit: column-major 4x4 matrices, vectors, and the one function that makes a
-// Skyflip feel like a Skyflip — rotating the camera's up vector around its forward axis.
+// Small linear algebra kit: column-major 4x4 matrices, vectors, and `rotateAround`, which is what
+// turns the camera upside down during a Skyflip.
 
 export function identity() {
   const m = new Float32Array(16);
@@ -31,7 +31,7 @@ export function multiply(a, b) {
   return out;
 }
 
-/** A view matrix from an eye, a forward direction and an up direction. */
+/** Build a view matrix from an eye point, a forward vector and an up vector. */
 export function viewMatrix(eye, forward, up) {
   const f = normalize(forward);
   let r = cross(f, up);
@@ -55,7 +55,7 @@ export function lookDirection(yaw, pitch) {
   return [Math.sin(yaw) * cp, Math.sin(pitch), Math.cos(yaw) * cp];
 }
 
-/** Rotate `v` around the unit axis `axis` by `angle` radians (Rodrigues). */
+/** Rodrigues rotation of `v` around the unit axis `axis`. */
 export function rotateAround(v, axis, angle) {
   const c = Math.cos(angle);
   const s = Math.sin(angle);
@@ -98,7 +98,7 @@ export function mixColor(a, b, t) {
   return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 }
 
-/** A model matrix for an object at `pos`, scaled by `s`, spun around y by `spin`. */
+/** Model matrix for an object at `pos`, uniformly scaled and spun around the Y axis. */
 export function modelMatrix(pos, s, spin) {
   const c = Math.cos(spin);
   const n = Math.sin(spin);

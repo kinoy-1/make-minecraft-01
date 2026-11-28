@@ -1,6 +1,6 @@
-// The block kinds of the isles: what each looks like, how long it takes to break, which pick tier it
-// needs, what it leaves behind and whether you can stand on it. One table, read by the world, the
-// mesher, the renderer, the HUD and the player.
+// The block kinds: how each looks, how long it takes to break, which pick rank it needs, what it
+// leaves behind, and whether it blocks the player. One table, read by the world, mesher, renderer,
+// HUD and player.
 
 import { TILE } from './textures.js';
 
@@ -16,8 +16,8 @@ export const HEARTSTONE = 8;
 export const CLOUD = 9;
 export const SEED = 10;
 
-/** `hardness` is seconds of mining with a wood pick; the pick's power divides it. `tier` is the
-    lowest pick rank that can cut it. `tiles` is [top, side, bottom]. */
+/** `hardness` is seconds of mining at wood-pick power; `tier` is the lowest pick rank that cuts it.
+    `tiles` is [top, side, bottom]. */
 export const BLOCKS = {
   [GRASS]: { name: 'Grass', solid: true, hardness: 0.36, tier: 0, drop: DIRT, tiles: [TILE.GRASS_TOP, TILE.GRASS_SIDE, TILE.DIRT], shade: 1 },
   [DIRT]: { name: 'Dirt', solid: true, hardness: 0.42, tier: 0, drop: DIRT, tiles: [TILE.DIRT, TILE.DIRT, TILE.DIRT], shade: 1 },
@@ -51,7 +51,7 @@ export function dropOf(id) {
   return BLOCKS[id]?.drop ?? AIR;
 }
 
-/** Seconds to break `id` with a pick of the given power, or Infinity when this pick is too weak. */
+/** Seconds to cut `id` with a pick of the given power, or Infinity if the pick is too weak. */
 export function breakTime(id, power, pickTier) {
   const def = BLOCKS[id];
   if (def === undefined) return Infinity;
@@ -60,7 +60,7 @@ export function breakTime(id, power, pickTier) {
   return def.hardness / power;
 }
 
-/** The blocks the player can carry and place, in wheel order. */
+/** Blocks the player can carry and place, in wheel order. */
 export const PLACEABLE = [DIRT, STONE, SKYWOOD, LEAF, BLOOM];
 
 export const ITEM_NAMES = {

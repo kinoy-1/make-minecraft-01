@@ -1,14 +1,13 @@
 /**
- * Skyfall Isles — entry and structure validator.
+ * Skyfall Isles — entry point and structure check.
  *
  * Run with Node 22+ (native TypeScript type stripping):
  *
  *   node main.ts
  *
- * It checks that the complete game is present under game/: the browser entry
- * point, stylesheet, every ES module, and the four final screenshots. It then
- * prints a short summary of what is in the repository. Exits non-zero and
- * lists the missing or broken pieces when something does not line up.
+ * The script confirms that game/ holds the browser entry point, the stylesheet, all eighteen ES
+ * modules and the four final screenshots, then prints a short inventory of the build. Anything
+ * missing or malformed is listed and the process exits non-zero.
  */
 
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -17,16 +16,17 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = fileURLToPath(new URL('.', import.meta.url));
 
-const REQUIRED_FILES: readonly string[] = [
+const PAGE_FILES: readonly string[] = [
   'game/index.html',
   'game/style.css',
 ];
 
-/** The game is split into one entry module plus one clear job per module. */
-const REQUIRED_MODULES: readonly string[] = [
+/** One module per job, plus the browser entry module. */
+const MODULES: readonly string[] = [
   'main.js',
   'audio.js',
   'blocks.js',
+  'character.js',
   'config.js',
   'gravity.js',
   'hud.js',
@@ -43,130 +43,109 @@ const REQUIRED_MODULES: readonly string[] = [
   'worldgen.js',
 ];
 
-/** The final in-game screenshots; the first by name is the cover. */
-const REQUIRED_SHOTS: readonly string[] = [
+/** Final captures, in the order they are presented; the first is the cover. */
+const SHOTS: readonly string[] = [
   '1-title.jpg',
-  '2-isles.jpg',
-  '3-underworld.jpg',
+  '2-mining.jpg',
+  '3-skyflip.jpg',
   '4-heart.jpg',
 ];
 
-const problems: string[] = [];
+const gaps: string[] = [];
 
-function exists(path: string): boolean {
+function statOf(path: string) {
   try {
-    statSync(path);
-    return true;
+    return statSync(path);
   } catch {
-    return false;
+    return null;
   }
 }
 
-function isFile(path: string): boolean {
-  try {
-    return statSync(path).isFile();
-  } catch {
-    return false;
-  }
+function fileAt(path: string): boolean {
+  return statOf(path)?.isFile() === true;
 }
 
-function isDir(path: string): boolean {
-  try {
-    return statSync(path).isDirectory();
-  } catch {
-    return false;
-  }
-}
-
-function bytes(path: string): number {
-  return isFile(path) ? statSync(path).size : 0;
+function dirAt(path: string): boolean {
+  return statOf(path)?.isDirectory() === true;
 }
 
 function kb(size: number): string {
   return `${(size / 1024).toFixed(1)} KB`;
 }
 
-function countLines(path: string): number {
+function linesOf(path: string): number {
   const text = readFileSync(path, 'utf8');
   return text.length === 0 ? 0 : text.split('\n').length;
 }
 
-function requireFile(path: string, label: string): void {
-  if (!isFile(path)) problems.push(`missing ${label}: ${relative(ROOT, path)}`);
+function needFile(path: string, kind: string): void {
+  if (!fileAt(path)) gaps.push(`missing ${kind}: ${relative(ROOT, path)}`);
 }
 
-function requireNonEmptyDir(path: string, label: string): void {
-  if (!isDir(path)) {
-    problems.push(`missing ${label} directory: ${relative(ROOT, path)}`);
-    return;
-  }
-  if (readdirSync(path).length === 0) {
-    problems.push(`empty ${label} directory: ${relative(ROOT, path)}`);
+function needFolder(path: string, kind: string): void {
+  if (!dirAt(path)) {
+    gaps.push(`missing ${kind} folder: ${relative(ROOT, path)}`);
+  } else if (readdirSync(path).length === 0) {
+    gaps.push(`empty ${kind} folder: ${relative(ROOT, path)}`);
   }
 }
 
-// 1. The expected layout.
-requireNonEmptyDir(join(ROOT, 'game'), 'game');
-requireNonEmptyDir(join(ROOT, 'game/src'), 'game/src');
-requireNonEmptyDir(join(ROOT, 'game/screenshots'), 'game/screenshots');
+// Layout.
+needFolder(join(ROOT, 'game'), 'game');
+needFolder(join(ROOT, 'game/src'), 'game/src');
+needFolder(join(ROOT, 'game/screenshots'), 'screenshots');
+for (const file of PAGE_FILES) needFile(join(ROOT, file), 'page file');
 
-for (const file of REQUIRED_FILES) requireFile(join(ROOT, file), 'game file');
-
-// 2. Every module the game imports, present and non-empty.
-let moduleLines = 0;
-let moduleBytes = 0;
-for (const module of REQUIRED_MODULES) {
-  const path = join(ROOT, 'game/src', module);
-  requireFile(path, 'game module');
-  if (!isFile(path)) continue;
-  if (bytes(path) === 0) problems.push(`empty game module: game/src/${module}`);
-  moduleLines += countLines(path);
-  moduleBytes += bytes(path);
+// Modules.
+let totalLines = 0;
+let totalBytes = 0;
+for (const name of MODULES) {
+  const path = join(ROOT, 'game/src', name);
+  needFile(path, 'module');
+  if (!fileAt(path)) continue;
+  if (statOf(path)?.size === 0) gaps.push(`empty module: game/src/${name}`);
+  totalLines += linesOf(path);
+  totalBytes += statOf(path)?.size ?? 0;
 }
 
-// 3. The browser entry point must wire up the stylesheet and its entry module.
-const indexPath = join(ROOT, 'game/index.html');
+// The page must wire the stylesheet and the entry module.
+const pagePath = join(ROOT, 'game/index.html');
 let title = 'Skyfall Isles';
-if (isFile(indexPath)) {
-  const html = readFileSync(indexPath, 'utf8');
-  const titleMatch = /<title>([^<]+)<\/title>/.exec(html);
-  if (titleMatch) title = titleMatch[1].trim();
-
+if (fileAt(pagePath)) {
+  const html = readFileSync(pagePath, 'utf8');
+  const found = /<title>([^<]+)<\/title>/.exec(html);
+  if (found) title = found[1].trim();
   for (const needle of ['./style.css', './src/main.js']) {
-    if (!html.includes(needle)) {
-      problems.push(`game/index.html does not reference ${needle}`);
-    }
+    if (!html.includes(needle)) gaps.push(`game/index.html does not reference ${needle}`);
   }
 }
 
-// 4. The four final screenshots, each a real non-empty JPEG.
+// Screenshots must be real JPEGs.
 let shotBytes = 0;
-for (const shot of REQUIRED_SHOTS) {
+for (const shot of SHOTS) {
   const path = join(ROOT, 'game/screenshots', shot);
-  requireFile(path, 'screenshot');
-  if (!isFile(path)) continue;
-  shotBytes += bytes(path);
+  needFile(path, 'screenshot');
+  if (!fileAt(path)) continue;
+  shotBytes += statOf(path)?.size ?? 0;
   if (!readFileSync(path).subarray(0, 2).equals(Buffer.from([0xff, 0xd8]))) {
-    problems.push(`screenshot is not a JPEG: game/screenshots/${shot}`);
+    gaps.push(`not a JPEG: game/screenshots/${shot}`);
   }
 }
 
-// 5. Summary.
 console.log(`${title} — game structure check`);
 console.log(`repository: ${ROOT}`);
 console.log('');
-
-console.log(`  game/index.html        ${kb(bytes(indexPath))}`);
-console.log(`  game/style.css         ${kb(bytes(join(ROOT, 'game/style.css')))}`);
-console.log(`  game/src               ${REQUIRED_MODULES.length} modules, ${moduleLines} lines, ${kb(moduleBytes)}`);
-console.log(`  game/screenshots       ${REQUIRED_SHOTS.length} screenshots, ${kb(shotBytes)}`);
+console.log(`  game/index.html        ${kb(statOf(pagePath)?.size ?? 0)}`);
+console.log(`  game/style.css         ${kb(statOf(join(ROOT, 'game/style.css'))?.size ?? 0)}`);
+console.log(`  game/src               ${MODULES.length} modules, ${totalLines} lines, ${kb(totalBytes)}`);
+console.log(`  game/screenshots       ${SHOTS.length} screenshots, ${kb(shotBytes)}`);
 console.log('');
 
-if (problems.length > 0) {
-  console.error(`FAILED: ${problems.length} problem${problems.length === 1 ? '' : 's'} found.`);
-  for (const problem of problems) console.error(`  - ${problem}`);
+if (gaps.length > 0) {
+  console.error(`FAILED: ${gaps.length} problem${gaps.length === 1 ? '' : 's'} found.`);
+  for (const gap of gaps) console.error(`  - ${gap}`);
   process.exit(1);
 }
 
 console.log('OK: game/ is complete and self-contained.');
-console.log('Open game/index.html through any static file server to play.');
+console.log('Serve game/ over HTTP and open index.html to play.');

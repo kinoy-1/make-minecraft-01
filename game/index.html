@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Skyfall Isles</title>
-<meta name="description" content="Skyfall Isles — a first-person voxel sandbox in a sky of floating islands, where gravity itself can be turned over.">
+<meta name="description" content="Skyfall Isles — a third-person voxel sandbox in a sky of floating islands, where gravity itself can be turned over.">
 <link rel="stylesheet" href="./style.css">
 </head>
 <body>
 <div id="stage">
-  <canvas id="viewport" aria-label="Skyfall Isles: a first-person voxel world of floating islands. Mine blocks, plant bloomseed stairways, and flip gravity to walk the mirrored underside of the sky."></canvas>
+  <canvas id="viewport" aria-label="Skyfall Isles: a third-person voxel world of floating islands seen behind the Skyfarer. Mine blocks, plant bloomseed stairways, and flip gravity to walk the mirrored underside of the sky."></canvas>
   <div id="vignette"></div>
 
   <div id="hud" hidden>
@@ -83,8 +83,9 @@
           <div class="how">
             <h2>How to play</h2>
             <ul>
-              <li><b>Mine</b> with left click. Stone needs a Stone pick; crystal veins need Skyforged.</li>
-              <li><b>Build</b> with right click, and press <b>B</b> to plant a bloomseed stair that grows.</li>
+              <li>Walk the isles behind the <b>Skyfarer</b>. The chase camera keeps the explorer and their pick in view.</li>
+              <li><b>Mine</b> with left click. Stone wants a Stone pick; crystal teeth want Skyforged.</li>
+              <li><b>Build</b> with right click, and press <b>B</b> to plant a bloomseed stair that climbs as it grows.</li>
               <li><b>Skyflip</b> with <b>F</b>: gravity turns, the camera rolls, and the mirrored lawns overhead become your floor.</li>
               <li>Collect <b>12 sky crystals</b> — four hang only under the sky — then wake the Heart at Havenrest.</li>
               <li>Fall into the void and you lose a heart. Three hearts and the run ends.</li>
@@ -96,6 +97,7 @@
               <div><dt>W A S D</dt><dd>move</dd></div>
               <div><dt>Mouse</dt><dd>look · mine · place</dd></div>
               <div><dt>F</dt><dd>Skyflip gravity</dd></div>
+              <div><dt>V</dt><dd>chase / first person</dd></div>
               <div><dt>1 · 2 · 3</dt><dd>pick tier</dd></div>
               <div><dt>B</dt><dd>plant bloomseed</dd></div>
               <div><dt>Q / E</dt><dd>choose block</dd></div>

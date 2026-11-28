@@ -1,6 +1,6 @@
-// What the player carries: block stacks, bloomseeds, hearts and the pick the sky crystals have bought
-// them. The pick tier is the run's visible progress bar, so it is derived from the crystal count and
-// never stored twice.
+// What the Skyfarer carries: block stacks, bloomseeds, hearts, and the pick that crystal count has
+// earned. The pick rank is derived from the crystal count rather than stored twice, so the HUD can
+// never disagree with the rules.
 
 import { PICKS, RULES } from './config.js';
 import { AIR, PLACEABLE } from './blocks.js';
@@ -28,15 +28,14 @@ export function unlockedPicks(crystals) {
 
 export function currentPick(inv) {
   const best = unlockedPicks(inv.crystals) - 1;
-  const index = Math.min(inv.pick, best);
-  return PICKS[index];
+  return PICKS[Math.min(inv.pick, best)];
 }
 
 export function isPickUnlocked(inv, index) {
   return index < unlockedPicks(inv.crystals);
 }
 
-/** The blocks that pick rank still has to break before it opens, or 0 when it is open. */
+/** Crystals still needed for the next pick rank, or 0 when the best pick is open. */
 export function crystalsUntilNextPick(crystals) {
   for (const pick of PICKS) {
     if (crystals < pick.unlockAt) return pick.unlockAt - crystals;

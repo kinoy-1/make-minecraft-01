@@ -1,7 +1,7 @@
-// Raises the isles. Each island is stamped out of noise: a lens of stone with a lawn on the side
-// gravity pulls you toward, a ragged far side, veins of crystal, bloomwood groves and bloom vines
-// spilling off the rim. The mirrored deck is generated the same way upside down, high enough that
-// only a Skyflip can stand on its lawns. Returns everything the game needs to know about the world.
+// Raises the archipelago. Every island is stamped from noise: a lens of stone with a lawn on the side
+// gravity pulls you toward, a ragged far side, crystal veins, bloomwood groves and vines spilling off
+// the rim. The mirrored deck is built the same way upside down, high enough that only a Skyflip can
+// stand on its lawns.
 
 import { DECKS, RULES, WORLD } from './config.js';
 import {
@@ -11,7 +11,7 @@ import { fbm2, islandName, noise2 } from './random.js';
 
 const CENTRE = { x: Math.floor(WORLD.x / 2), z: Math.floor(WORLD.z / 2) };
 
-/** A ring of island sites around the middle, jittered so no two seeds look alike. */
+/** A ring of island sites around the middle, jittered so no two seeds match. */
 function ringSites(random, count, radius, spread) {
   const sites = [];
   const phase = random.range(0, Math.PI * 2);
@@ -29,8 +29,8 @@ function ringSites(random, count, radius, spread) {
 }
 
 /**
- * Stamp one island. `flip` builds it upward from the lawn instead of downward, so the lawn becomes
- * the bottom face — the surface a flipped player walks on.
+ * Stamp one island. `flip` grows it upward from the lawn, so the lawn ends up as the bottom face —
+ * the floor a flipped Skyfarer walks on.
  */
 function stampIsle(world, site, opts) {
   const { x: cx, z: cz, radius } = site;
@@ -70,7 +70,7 @@ function stampIsle(world, site, opts) {
       world.put(x, y, z, id);
     }
 
-    // Roots and stalactites on the ragged far side of the lawn.
+    // Roots and stalactites under the ragged far side of the lawn.
     if (!flip && shore > 0.2 && shore < 0.8 && noise2(x * 0.19 + 9, z * 0.19 + 3) > 0.68) {
       const spike = 2 + Math.floor(noise2(x * 0.31, z * 0.31) * 5);
       for (let i = 1; i <= spike; i++) {
@@ -133,7 +133,7 @@ function plantTree(world, x, surface, z, dir, random) {
   return { x, y: crownY, z };
 }
 
-/** A rope of bloom hanging off an island's rim: nature's first ladder. */
+/** A rope of bloom hanging off an island's rim: the isles' first ladder. */
 function hangVine(world, x, surface, z, length) {
   for (let i = 1; i <= length; i++) {
     const y = surface - i;
@@ -143,7 +143,7 @@ function hangVine(world, x, surface, z, length) {
   }
 }
 
-/** A living bloom bridge between two isles: a sagging walkway one block above the lawn. */
+/** A living bloom bridge between two isles: a sagging walkway above the lawn. */
 function bloomBridge(world, from, to, random) {
   const ax = from.x;
   const az = from.z;
@@ -152,8 +152,8 @@ function bloomBridge(world, from, to, random) {
   const dist = Math.hypot(bx - ax, bz - az);
   if (dist < 8) return false;
   const steps = Math.ceil(dist);
-  // Scan down from just under the mirrored deck, never from the world ceiling, or the bridge would
-  // hang off the underside islands instead of the lawns it is meant to join.
+  // Scan down from just beneath the mirrored deck, never from the ceiling, or the bridge would hang
+  // off the underside islands instead of joining the lawns it is meant to join.
   const scanFrom = DECKS.upperTop + 10;
   const startY = world.surfaceAt(Math.round(ax), Math.round(az), scanFrom) + 1;
   const endY = world.surfaceAt(Math.round(bx), Math.round(bz), scanFrom) + 1;
@@ -180,7 +180,7 @@ function bloomBridge(world, from, to, random) {
   return true;
 }
 
-/** Puffy cloud clusters: scattered through the air, never inside an island. */
+/** Puffy cloud clusters in open air, never inside an island. */
 function scatterClouds(world, random) {
   const puffs = [];
   for (let c = 0; c < 18; c++) {
@@ -250,12 +250,102 @@ function buildHeart(world, home) {
   return { x: hx + 0.5, y: base + 4.2, z: hz + 0.5, baseY: base + 4.2 };
 }
 
-/** A crystal hovering over a spot, or hanging under a mirrored lawn. */
+/** Distance from a point to a line segment; used to keep the opening sightline clear. */
+function distanceToLine(px, pz, ax, az, bx, bz) {
+  const vx = bx - ax;
+  const vz = bz - az;
+  const len = vx * vx + vz * vz;
+  const t = len === 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * vx + (pz - az) * vz) / len));
+  return Math.hypot(px - (ax + vx * t), pz - (az + vz * t));
+}
+
+/** The lawn height at a column, or -1 when it is not a flat grass top. */
+function lawnAt(world, x, z) {
+  const y = world.surfaceAt(Math.round(x), Math.round(z), DECKS.upperTop + 12);
+  if (y < 3) return -1;
+  return world.get(Math.round(x), y, Math.round(z)) === GRASS ? y : -1;
+}
+
+/** A small standing stone arch: two pillars, a lintel, moss and fallen blocks. */
+function buildArch(world, cx, cz, random) {
+  const base = Math.min(
+    lawnAt(world, cx - 2, cz),
+    lawnAt(world, cx + 2, cz),
+  );
+  if (base < 0) return false;
+  for (const dx of [-2, 2]) {
+    for (let dy = 1; dy <= 4; dy++) world.put(cx + dx, base + dy, cz, STONE);
+    world.put(cx + dx, base + 1, cz, STONE);
+  }
+  for (let dx = -2; dx <= 2; dx++) world.put(cx + dx, base + 5, cz, STONE);
+  for (let dx = -1; dx <= 1; dx++) world.put(cx + dx, base + 6, cz, STONE);
+  world.put(cx, base + 7, cz, BLOOM);
+  world.put(cx - 2, base + 5, cz, BLOOM);
+  for (let i = 0; i < 3; i++) {
+    const fx = cx + (random.chance(0.5) ? -3 : 3);
+    const fz = cz + random.int(-3, 3);
+    const fy = lawnAt(world, fx, fz);
+    if (fy > 0 && world.get(fx, fy + 1, fz) === AIR) world.put(fx, fy + 1, fz, STONE);
+  }
+  return true;
+}
+
+/** A crystal outcrop: a stone knuckle with bright shards pushing out of it. */
+function buildOutcrop(world, cx, cz, random) {
+  const base = lawnAt(world, cx, cz);
+  if (base < 0) return false;
+  for (let dz = -1; dz <= 1; dz++) {
+    for (let dx = -1; dx <= 1; dx++) {
+      const h = Math.abs(dx) + Math.abs(dz) > 1 ? 1 : 2;
+      for (let dy = 1; dy <= h; dy++) world.put(cx + dx, base + dy, cz + dz, STONE);
+    }
+  }
+  world.put(cx, base + 3, cz, CRYSTAL);
+  world.put(cx + 1, base + 3, cz, CRYSTAL);
+  world.put(cx - 1, base + 4, cz, CRYSTAL);
+  world.put(cx, base + 4, cz - 1, CRYSTAL);
+  world.put(cx + 1, base + 1, cz + 1, BLOOM);
+  if (random.chance(0.6)) world.put(cx - 1, base + 1, cz + 1, BLOOM);
+  return true;
+}
+
+/** A fragment of an old lookout: a broken L of stone with rubble and moss. */
+function buildRuin(world, cx, cz) {
+  const base = Math.min(lawnAt(world, cx, cz), lawnAt(world, cx + 3, cz));
+  if (base < 0) return false;
+  for (let dx = 0; dx <= 3; dx++) {
+    const h = dx === 2 ? 1 : 2;
+    for (let dy = 1; dy <= h; dy++) world.put(cx + dx, base + dy, cz, STONE);
+  }
+  for (let dz = -2; dz <= -1; dz++) {
+    world.put(cx, base + 1, cz + dz, STONE);
+    if (dz === -2) world.put(cx, base + 2, cz + dz, STONE);
+  }
+  world.put(cx + 1, base + 1, cz - 2, STONE);
+  world.put(cx + 3, base + 2, cz, BLOOM);
+  world.put(cx + 2, base + 1, cz + 2, BLOOM);
+  return true;
+}
+
+/** Low bloom tufts: the little gardens that keep a lawn from reading as flat green. */
+function scatterBloom(world, cx, cz, random) {
+  const count = random.int(2, 5);
+  for (let i = 0; i < count; i++) {
+    const x = cx + random.int(-3, 3);
+    const z = cz + random.int(-3, 3);
+    const base = lawnAt(world, x, z);
+    if (base < 0) continue;
+    if (world.get(x, base + 1, z) !== AIR) continue;
+    world.put(x, base + 1, z, BLOOM);
+  }
+  return true;
+}
+
 function makeShard(x, y, z, seedPhase, deck) {
   return { x, y, z, baseY: y, phase: seedPhase, taken: false, deck };
 }
 
-/** Raise the whole world. */
+/** Raise the whole world and report everything the game needs to know about it. */
 export function generateWorld(world, random) {
   const isles = [];
   const canopies = [];
@@ -266,7 +356,12 @@ export function generateWorld(world, random) {
     { x: CENTRE.x, z: CENTRE.z, radius: 15.5, home: true, angle: 0 },
   ].concat(ringSites(random, 7, 33, 0.16));
 
-  upperSites.forEach((site, i) => {
+  // The home isle is composed around the spawn: the explorer stands at the rim looking back across
+  // the lawn at the Heart, so the first frame holds character, world and goal at once.
+  const homeSpawn = { x: CENTRE.x - 6, z: CENTRE.z + 6 };
+  const homeHeart = { x: CENTRE.x + 5, z: CENTRE.z - 4 };
+
+  upperSites.forEach((site) => {
     const name = site.home ? 'Havenrest' : islandName(random);
     const top = Math.round(DECKS.upperTop + random.range(-3, 3));
     const depth = site.radius * random.range(0.55, 0.78);
@@ -278,13 +373,14 @@ export function generateWorld(world, random) {
 
     if (columns.length === 0) return;
 
-    // Groves, kept off the very middle of the home isle so there is a clearing to land in.
-    const trees = random.int(1, site.home ? 2 : 4);
+    // Groves, kept off the middle of the home isle so there is a clearing to land in.
+    const trees = random.int(2, site.home ? 3 : 5);
     for (let t = 0; t < trees; t++) {
       const angle = random.range(0, Math.PI * 2);
       const r = random.range(site.home ? 7 : 2.5, site.radius * 0.7);
       const tx = Math.round(site.x + Math.cos(angle) * r);
       const tz = Math.round(site.z + Math.sin(angle) * r);
+      if (site.home && distanceToLine(tx, tz, homeSpawn.x - 9, homeSpawn.z + 10, homeHeart.x, homeHeart.z) < 3.6) continue;
       const surface = world.surfaceAt(tx, tz, top + 8);
       if (surface < 2) continue;
       if (world.get(tx, surface, tz) !== GRASS) continue;
@@ -318,7 +414,7 @@ export function generateWorld(world, random) {
     }
   });
 
-  // Two living bridges from the home isle to its neighbours.
+  // Two living bridges from the home isle to its nearest neighbours.
   const home = isles[0];
   const byAngle = [...isles.slice(1)].sort((a, b) => {
     const da = Math.abs(Math.atan2(a.z - home.z, a.x - home.x));
@@ -339,6 +435,73 @@ export function generateWorld(world, random) {
     };
     if (bloomBridge(world, from, to, random)) bridged.add(isle.name);
   }
+
+  // ------------------------------------------------------------------ the home isle's garden
+  // Dense, hand-placed dressing around the spawn: extra groves, boulder clusters, bloom tufts and a
+  // few small original structures. Everything skips the corridor between explorer and Heart so the
+  // opening view stays clean.
+  const corridor = {
+    ax: homeSpawn.x - 9,
+    az: homeSpawn.z + 10,
+    bx: homeHeart.x,
+    bz: homeHeart.z,
+  };
+  const clearOfView = (x, z, pad = 3) =>
+    distanceToLine(x, z, corridor.ax, corridor.az, corridor.bx, corridor.bz) > pad;
+
+  for (let t = 0; t < 12; t++) {
+    const angle = random.range(0, Math.PI * 2);
+    const r = random.range(5, home.radius * 0.82);
+    const tx = Math.round(home.x + Math.cos(angle) * r);
+    const tz = Math.round(home.z + Math.sin(angle) * r);
+    if (!clearOfView(tx, tz, 4.4)) continue;
+    if (Math.hypot(tx - homeSpawn.x, tz - homeSpawn.z) < 3.5) continue;
+    if (Math.hypot(tx - homeHeart.x, tz - homeHeart.z) < 4.5) continue;
+    const surface = lawnAt(world, tx, tz);
+    if (surface < 0) continue;
+    const canopy = plantTree(world, tx, surface, tz, 1, random);
+    if (canopy !== null) canopies.push(canopy);
+  }
+
+  for (let b = 0; b < 4; b++) {
+    const angle = random.range(0, Math.PI * 2);
+    const r = random.range(4, home.radius * 0.7);
+    const bx = Math.round(home.x + Math.cos(angle) * r);
+    const bz = Math.round(home.z + Math.sin(angle) * r);
+    if (!clearOfView(bx, bz, 3.6)) continue;
+    const surface = lawnAt(world, bx, bz);
+    if (surface < 0) continue;
+    const size = random.int(1, 2);
+    for (let dy = 1; dy <= size; dy++) {
+      for (let dz = -size; dz <= size; dz++) {
+        for (let dx = -size; dx <= size; dx++) {
+          if (Math.hypot(dx, dz) > size + 0.4) continue;
+          if (world.get(bx + dx, surface + dy, bz + dz) === AIR) world.put(bx + dx, surface + dy, bz + dz, STONE);
+        }
+      }
+    }
+    world.put(bx, surface + size + 1, bz, BLOOM);
+  }
+
+  for (let g = 0; g < 9; g++) {
+    const angle = random.range(0, Math.PI * 2);
+    const r = random.range(3, home.radius * 0.8);
+    const gx = Math.round(home.x + Math.cos(angle) * r);
+    const gz = Math.round(home.z + Math.sin(angle) * r);
+    if (!clearOfView(gx, gz, 4.6)) continue;
+    if (Math.hypot(gx - homeSpawn.x, gz - homeSpawn.z) < 5) continue;
+    scatterBloom(world, gx, gz, random);
+  }
+
+  // The three landmarks, placed by hand on open lawn so none of them stands between the camera and
+  // the opening view of the Heart.
+  const archAt = [CENTRE.x + 11, CENTRE.z + 5];
+  if (clearOfView(archAt[0], archAt[1], 2.2)) buildArch(world, archAt[0], archAt[1], random);
+  const outcropAt = [CENTRE.x - 9, CENTRE.z];
+  if (clearOfView(outcropAt[0], outcropAt[1], 2.4)) buildOutcrop(world, outcropAt[0], outcropAt[1], random);
+  const ruinAt = [CENTRE.x - 4, CENTRE.z + 14];
+  if (clearOfView(ruinAt[0], ruinAt[1], 1.8)) buildRuin(world, ruinAt[0], ruinAt[1]);
+  const landmarks = { arch: archAt, outcrop: outcropAt, ruin: ruinAt };
 
   // ------------------------------------------------------------------ mirrored deck
   const underSites = [{ x: CENTRE.x, z: CENTRE.z, radius: 16.5 }]
@@ -398,7 +561,6 @@ export function generateWorld(world, random) {
   isles.slice(1).forEach((isle, i) => {
     const top = world.surfaceAt(Math.round(isle.x), Math.round(isle.z), DECKS.upperTop + 10);
     shards.push(makeShard(isle.x + 0.5, top + 2.2, isle.z + 0.5, sparkleSeed(i + 2), 'upper'));
-    // Keep the compass honest: remember where each shard floats.
     isle.shard = shards[shards.length - 1];
   });
 
@@ -408,10 +570,13 @@ export function generateWorld(world, random) {
 
   world.recount();
 
+  const spawnGround = lawnAt(world, homeSpawn.x, homeSpawn.z);
+  const spawnY = spawnGround >= 0 ? spawnGround + 1.02 : homeTop + 1.2;
   const spawn = {
-    x: CENTRE.x + 0.5,
-    y: homeTop + 1.2,
-    z: CENTRE.z + 0.5,
+    x: homeSpawn.x + 0.5,
+    y: spawnY,
+    z: homeSpawn.z + 0.5,
+    yaw: Math.atan2(homeHeart.x - homeSpawn.x, homeHeart.z - homeSpawn.z),
   };
 
   return {
@@ -420,6 +585,7 @@ export function generateWorld(world, random) {
     shards: shards.slice(0, RULES.crystalsToWin),
     heart,
     spawn,
+    landmarks,
     canopies,
     cloudPuffs,
   };

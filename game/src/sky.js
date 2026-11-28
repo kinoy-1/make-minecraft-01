@@ -1,59 +1,44 @@
-// The sky's mood over a day: dawn rose, noon blue, dusk copper, and a night of deep indigo with a
-// cold moon. A Skyflip tints the whole sky violet, so turning over changes the light as well as the
-// ground under your feet.
+// The sky, always noon-blue with a bright horizon and crisp white cloud blocks. A Skyflip tints it
+// violet, so turning over changes the light as well as the ground under your feet. No night, no
+// clock: the isles live in permanent daylight.
 
-import { clamp, mixColor, smoothstep } from './math.js';
+import { clamp, mixColor } from './math.js';
 
-const DAY = { zenith: [0.14, 0.4, 0.78], horizon: [0.7, 0.87, 0.99], fog: [0.66, 0.83, 0.96] };
-const DUSK = { zenith: [0.19, 0.15, 0.36], horizon: [0.99, 0.55, 0.36], fog: [0.82, 0.54, 0.44] };
-const NIGHT = { zenith: [0.02, 0.035, 0.11], horizon: [0.08, 0.12, 0.26], fog: [0.07, 0.1, 0.2] };
-const UNDER = { zenith: [0.16, 0.07, 0.32], horizon: [0.44, 0.22, 0.62], fog: [0.3, 0.17, 0.46] };
+const DAY = {
+  zenith: [0.16, 0.47, 0.9],
+  horizon: [0.72, 0.9, 1.0],
+  fog: [0.7, 0.87, 1.0],
+};
+const UNDER = {
+  zenith: [0.18, 0.08, 0.35],
+  horizon: [0.5, 0.28, 0.68],
+  fog: [0.33, 0.2, 0.5],
+};
+
+const SUN = [0.34, 0.86, 0.32];
 
 /**
- * The sky for a moment of the day. `phase` runs 0 (sunrise) through 0.25 (noon) and 0.5 (sunset) to
- * 0.75 (midnight). `flip` is the current Skyflip blend, 0 upright to 1 fully over.
+ * Sky colours and light for the current Skyflip blend: 0 is upright noon, 1 is the violet underside.
  */
-export function skyState(phase, flip = 0) {
-  const theta = (phase - 0.25) * Math.PI * 2;
-  const sunY = Math.cos(theta);
-  const sunDir = [Math.sin(theta) * 0.72, sunY, 0.42];
-  const len = Math.hypot(sunDir[0], sunDir[1], sunDir[2]);
-  sunDir[0] /= len; sunDir[1] /= len; sunDir[2] /= len;
+export function skyState(flip = 0) {
+  const underAmount = clamp(flip, 0, 1) * 0.86;
+  const zenith = mixColor(DAY.zenith, UNDER.zenith, underAmount);
+  const horizon = mixColor(DAY.horizon, UNDER.horizon, underAmount);
+  const fog = mixColor(DAY.fog, UNDER.fog, underAmount);
 
-  const daylight = smoothstep(-0.08, 0.42, sunY);
-  const duskiness = clamp(1 - Math.abs(sunY) / 0.34, 0, 1);
-
-  let zenith = mixColor(NIGHT.zenith, DAY.zenith, daylight);
-  let horizon = mixColor(NIGHT.horizon, DAY.horizon, daylight);
-  let fog = mixColor(NIGHT.fog, DAY.fog, daylight);
-
-  zenith = mixColor(zenith, DUSK.zenith, duskiness * 0.6);
-  horizon = mixColor(horizon, DUSK.horizon, duskiness * 0.8);
-  fog = mixColor(fog, DUSK.fog, duskiness * 0.7);
-
-  const underAmount = clamp(flip, 0, 1) * 0.8;
-  zenith = mixColor(zenith, UNDER.zenith, underAmount);
-  horizon = mixColor(horizon, UNDER.horizon, underAmount);
-  fog = mixColor(fog, UNDER.fog, underAmount);
-
-  const light = 0.3 + daylight * 0.78;
-  const night = 1 - daylight;
+  const len = Math.hypot(SUN[0], SUN[1], SUN[2]);
+  const sunDir = [SUN[0] / len, SUN[1] / len, SUN[2] / len];
 
   return {
     zenith,
     horizon,
     fog,
     sunDir,
-    sunUp: sunY,
-    light,
-    night,
-    duskiness,
-    sunColor: mixColor([1.0, 0.7, 0.4], [1.0, 0.98, 0.9], smoothstep(0, 0.4, sunY)),
+    sunUp: sunDir[1],
+    light: 1.0 - underAmount * 0.2,
+    night: 0,
+    duskiness: underAmount,
+    sunColor: [1.0, 0.96, 0.84],
     moonDir: [-sunDir[0], -sunDir[1], -sunDir[2]],
   };
-}
-
-export function advancePhase(phase, dt, dayLength) {
-  const next = phase + dt / dayLength;
-  return next >= 1 ? next - 1 : next;
 }

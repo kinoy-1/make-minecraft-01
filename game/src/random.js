@@ -1,7 +1,7 @@
-// Seeded randomness and noise. The isles are raised from one number, so the same seed always grows
-// the same archipelago — which is also how the screenshots stay stable between runs.
+// Seeded randomness and noise for the isles. One seed grows the whole archipelago, so every run and
+// every screenshot shows the same geography.
 
-/** mulberry32: small, fast, well distributed. */
+/** mulberry32 — tiny, fast, deterministic. */
 export function createRandom(seed) {
   let state = seed >>> 0;
   const next = () => {
@@ -29,7 +29,7 @@ function hash3(x, y, z) {
 
 const fade = (t) => t * t * (3 - 2 * t);
 
-/** Trilinear value noise on a unit lattice. */
+/** Trilinear value noise on the integer lattice. */
 export function noise3(x, y, z) {
   const xi = Math.floor(x);
   const yi = Math.floor(y);
@@ -74,12 +74,12 @@ export function fbm2(x, z, octaves = 3, lacunarity = 2.05, gain = 0.5) {
   return sum / norm;
 }
 
-const ISLE_HEADS = ['Vell', 'Ember', 'Caer', 'Nim', 'Ossa', 'Thal', 'Quill', 'Brae', 'Sable', 'Mor',
+const HEADS = ['Vell', 'Ember', 'Caer', 'Nim', 'Ossa', 'Thal', 'Quill', 'Brae', 'Sable', 'Mor',
   'Lune', 'Ith', 'Har', 'Pell', 'Cinder', 'Wren', 'Aster', 'Orin'];
-const ISLE_TAILS = ['moor', 'reach', 'hollow', 'spire', 'shelf', 'wake', 'drift', 'cradle', 'rest',
+const TAILS = ['moor', 'reach', 'hollow', 'spire', 'shelf', 'wake', 'drift', 'cradle', 'rest',
   'crown', 'gate', 'fall', 'yard', 'rime'];
 
-/** A two-part island name that reads like a place rather than a seed. */
+/** A two-part name that reads like a place rather than a seed. */
 export function islandName(random) {
-  return `${random.pick(ISLE_HEADS)}${random.pick(ISLE_TAILS)}`;
+  return `${random.pick(HEADS)}${random.pick(TAILS)}`;
 }

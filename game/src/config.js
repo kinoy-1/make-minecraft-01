@@ -1,5 +1,6 @@
-// Skyfall Isles — every number the isles are tuned by lives here: the size of the sky, how heavy
-// the player feels, how long a bloomseed takes to rise, and how far the void is from the lawn.
+// Skyfall Isles — tuning table. One place for every number that shapes the archipelago: how big the
+// sky box is, how heavy the Skyfarer feels, how long a bloomseed takes to climb, and where the void
+// begins on either side of the world.
 
 export const SEED = 20261128;
 
@@ -10,8 +11,8 @@ export const WORLD = {
   chunk: 16,
 };
 
-// The two decks. The upper deck is where a run begins. The mirrored deck hangs high overhead with
-// its lawns on the underside, so only a Skyflip can stand on it.
+// Two decks of islands. The upper deck is the lawn you start on. The mirrored deck hangs near the
+// ceiling with its lawns facing down — reachable only after a Skyflip.
 export const DECKS = {
   upperTop: 46,
   underBed: 94,
@@ -28,7 +29,7 @@ export const PLAYER = {
   jump: 9.2,
   gravity: 26,
   terminal: 54,
-  drift: 8.5,        // capped fall speed while holding jump
+  drift: 8.5,        // falling speed is capped at this while jump is held
   reach: 5.6,
   stepUp: 0.6,
 };
@@ -37,19 +38,18 @@ export const RULES = {
   crystalsToWin: 12,
   hearts: 3,
   flipCooldown: 0.5,
-  flipHang: 0.12,      // seconds of weightlessness after a Skyflip
-  seedGrow: 2.2,       // seconds for one bloomseed to rise
-  seedBlocks: 3,       // how many bloom blocks one seed grows into
+  flipHang: 0.12,      // brief weightlessness granted by a Skyflip
+  seedGrow: 2.2,       // seconds per bloom block as a seed rises
+  seedBlocks: 3,
   seedsAtStart: 6,
   seedDropChance: 0.35,
   crystalPickup: 1.7,
   heartPickup: 2.6,
   voidLow: 3,
   voidHigh: 122,
-  respawnInvuln: 1.2,
 };
 
-// Mining tiers. `tier` is both the pick's rank and the hardness class of block it can cut.
+// Pick tiers double as the run's progress bar: crystal count opens ranks 2 and 3.
 export const PICKS = [
   { name: 'Wood Pick', power: 1.0, tier: 0, unlockAt: 0 },
   { name: 'Stone Pick', power: 2.0, tier: 1, unlockAt: 3 },
@@ -57,22 +57,24 @@ export const PICKS = [
 ];
 
 export const SKY = {
-  dayLength: 360,
-  startPhase: 0.3,
-  fogNear: 42,
-  fogFar: 165,
+  fogNear: 52,
+  fogFar: 210,
 };
 
 export const VIEW = {
-  fov: 1.3,
+  fov: 1.24,
   near: 0.08,
   far: 400,
 };
 
-// Staging for the real in-game screenshots: one seed, a moment of day and a camera pose each.
-export const SHOT_SCENES = {
-  title: { seed: SEED, phase: 0.27 },
-  day: { seed: SEED, phase: 0.3 },
-  under: { seed: SEED, phase: 0.72 },
-  heart: { seed: SEED, phase: 0.34 },
+// Chase camera geometry. `back` is the distance behind the Skyfarer, `lift` the rise above their
+// head, and the look target sits at chest height so the body lands in the lower third of the frame.
+export const CAMERA = {
+  back: 4.3,
+  lift: 1.1,
+  shoulder: 0.8,
+  lookHeight: 1.28,
+  minBack: 1.7,
+  titleBack: 3.8,
+  titleLift: 1.35,
 };

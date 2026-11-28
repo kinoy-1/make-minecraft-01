@@ -1,5 +1,5 @@
 // The world is one flat Uint8Array of block ids plus a grid of 16x16 column chunks. Chunks exist so
-// the renderer can rebuild only what changed: mining a block marks its chunk, and its neighbours when
+// the renderer can rebuild only what changed: a block edit marks its chunk, plus its neighbours when
 // the block sits on a seam.
 
 import { WORLD } from './config.js';
@@ -46,19 +46,19 @@ export function createWorld() {
       return chunks[cz * chunksX + cx];
     },
 
-    /** The block at a cell; AIR outside the world. */
+    /** The block in a cell; AIR outside the world. */
     get(x, y, z) {
       if (x < 0 || y < 0 || z < 0 || x >= SX || y >= SY || z >= SZ) return AIR;
       return data[index(x, y, z)];
     },
 
-    /** Write during world building, with no bookkeeping. */
+    /** Write during generation, with no bookkeeping. */
     put(x, y, z, id) {
       if (x < 0 || y < 0 || z < 0 || x >= SX || y >= SY || z >= SZ) return;
       data[index(x, y, z)] = id;
     },
 
-    /** A player edit: writes, counts and dirties the chunk and any neighbour on a seam. */
+    /** A player edit: writes, then dirties this chunk and any neighbour across a seam. */
     set(x, y, z, id) {
       if (x < 0 || y < 0 || z < 0 || x >= SX || y >= SY || z >= SZ) return false;
       const i = index(x, y, z);
@@ -79,7 +79,7 @@ export function createWorld() {
       return true;
     },
 
-    /** Recompute every chunk's solid count and vertical reach after generation. */
+    /** Recompute solid counts and vertical reach for every chunk, after generation. */
     recount() {
       for (const chunk of chunks) {
         chunk.dirty = true;
@@ -116,7 +116,7 @@ export function createWorld() {
       return out;
     },
 
-    /** Highest solid block in a column, or -1. Used to place things on the surface. */
+    /** Highest solid block in a column at or below `fromY`, or -1. */
     surfaceAt(x, z, fromY = SY - 1) {
       for (let y = Math.min(fromY, SY - 1); y >= 0; y--) {
         if (isSolid(world.get(x, y, z))) return y;
