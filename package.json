@@ -1,0 +1,7 @@
+{
+  "name": "skyfall-isles",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Skyfall Isles — a first-person voxel sky sandbox where gravity flips.",
+  "type": "module"
+}
